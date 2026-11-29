@@ -627,7 +627,7 @@ export default async function VisitCardPage({
           {card.show_3d_promo !== false && (
             <div className="mt-4 text-center">
               <a
-                href="/card/test-framevents"
+                href="/card/krzysz-pazdalski"
                 target="_blank"
                 rel="noopener noreferrer"
                 className={`inline-flex min-h-[36px] items-center justify-center rounded-full border px-4 py-2 text-[12px] font-semibold tracking-[0.3px] opacity-70 transition hover:opacity-100 ${
