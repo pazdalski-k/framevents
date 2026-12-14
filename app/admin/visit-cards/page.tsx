@@ -4,6 +4,18 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 
 type VisitCard = {
+  pet_alert_email_enabled: boolean | null
+  card_type: string | null
+  pet_lost: boolean | null
+  pet_species: string | null
+  pet_breed: string | null
+  pet_age: string | null
+  pet_owner: string | null
+  pet_secondary_phone: string | null
+  pet_city: string | null
+  pet_medical: string | null
+  pet_behavior: string | null
+
   id: string
   slug: string
   first_name: string | null
@@ -34,6 +46,18 @@ type VisitCard = {
 }
 
 const EMPTY_FORM = {
+  pet_alert_email_enabled: false,
+  card_type: 'person',
+  pet_lost: false,
+  pet_species: 'Chien',
+  pet_breed: '',
+  pet_age: '',
+  pet_owner: '',
+  pet_secondary_phone: '',
+  pet_city: '',
+  pet_medical: '',
+  pet_behavior: '',
+
   slug: '',
   first_name: '',
   last_name: '',
@@ -104,7 +128,7 @@ export default function VisitCardsAdminPage() {
   }
 
   const resetForm = () => {
-    setForm(EMPTY_FORM)
+    setForm({ ...EMPTY_FORM, card_type: form.card_type, published: form.card_type !== 'pet' })
     setEditingId(null)
   }
 
@@ -254,6 +278,17 @@ export default function VisitCardsAdminPage() {
     setEditingId(card.id)
 
     setForm({
+      card_type: card.card_type === 'pet' ? 'pet' : 'person',
+      pet_alert_email_enabled: card.pet_alert_email_enabled === true,
+      pet_lost: card.pet_lost === true,
+      pet_species: card.pet_species || 'Chien',
+      pet_breed: card.pet_breed || '',
+      pet_age: card.pet_age || '',
+      pet_owner: card.pet_owner || '',
+      pet_secondary_phone: card.pet_secondary_phone || '',
+      pet_city: card.pet_city || '',
+      pet_medical: card.pet_medical || '',
+      pet_behavior: card.pet_behavior || '',
       slug: card.slug || '',
       first_name: card.first_name || '',
       last_name: card.last_name || '',
@@ -352,6 +387,7 @@ export default function VisitCardsAdminPage() {
     .replace(/[\u0300-\u036f]/g, '')
 
   const filteredCards = cards.filter((card) => {
+    if ((card.card_type === 'pet' ? 'pet' : 'person') !== form.card_type) return false
     if (!normalizedClientSearch) return true
 
     const firstName = card.first_name || ''
@@ -394,6 +430,42 @@ export default function VisitCardsAdminPage() {
           </Link>
         </div>
 
+        <div className="mb-6 grid grid-cols-2 gap-3">
+          {['person', 'pet'].map((type) => (
+            <button
+              key={type}
+              type="button"
+              onClick={() => {
+                if (form.card_type === type) return
+                if (!confirm('Changer de catégorie ? Les modifications non enregistrées seront perdues.')) return
+                setEditingId(null)
+                setClientSearch('')
+                setForm({
+                  ...EMPTY_FORM,
+                  card_type: type,
+                  published: type !== 'pet',
+                  show_3d_promo: type !== 'pet',
+                })
+              }}
+              className={'rounded-2xl border p-4 font-bold ' +
+                (form.card_type === type
+                  ? 'bg-[#d6a85f] text-black'
+                  : 'border-white/10 bg-[#111] text-white')}
+            >
+              {type === 'pet' ? '🐾 Animaux' : 'Personnes'}
+            </button>
+          ))}
+        </div>
+
+        {form.card_type === 'pet' && (
+          <Link
+            href="/admin/pet-sightings"
+            className="mb-6 flex w-full items-center justify-center rounded-2xl border border-[#d6a85f]/50 bg-[#d6a85f]/10 p-4 font-bold text-[#d6a85f]"
+          >
+            📍 Centre de suivi PET NFC
+          </Link>
+        )}
+
         <form
           onSubmit={saveCard}
           className="rounded-[32px] border border-white/10 bg-[#111] p-5 md:p-8"
@@ -428,10 +500,11 @@ export default function VisitCardsAdminPage() {
               onChange={(e) =>
                 updateField('first_name', e.target.value)
               }
-              placeholder="Prénom"
+              placeholder={form.card_type === 'pet' ? 'Nom de l’animal' : 'Prénom'}
               className="rounded-2xl border border-zinc-700 bg-zinc-900 p-4"
             />
 
+            {form.card_type !== 'pet' && <>
             <input
               value={form.last_name}
               onChange={(e) =>
@@ -458,6 +531,55 @@ export default function VisitCardsAdminPage() {
               placeholder="Fonction / métier"
               className="rounded-2xl border border-zinc-700 bg-zinc-900 p-4"
             />
+
+            </>}
+
+            {form.card_type === 'pet' && (
+              <>
+                <select
+                  value={form.pet_species}
+                  onChange={(e) => updateField('pet_species', e.target.value)}
+                  className="rounded-2xl border border-zinc-700 bg-zinc-900 p-4"
+                >
+                  <option value="Chien">Chien</option>
+                  <option value="Chat">Chat</option>
+                </select>
+                {([
+                  ['pet_breed', 'Race'],
+                  ['pet_age', 'Âge'],
+                  ['pet_owner', 'Nom du propriétaire'],
+                  ['pet_secondary_phone', 'Téléphone secondaire'],
+                  ['pet_city', 'Ville'],
+                  ['pet_medical', 'Allergies / traitements'],
+                  ['pet_behavior', 'Comportement / précautions'],
+                ] as const).map(([field, label]) => (
+                  <input
+                    key={field}
+                    value={form[field]}
+                    placeholder={label}
+                    aria-label={label}
+                    onChange={(e) => updateField(field, e.target.value)}
+                    className="min-w-0 rounded-2xl border border-zinc-700 bg-zinc-900 p-4"
+                  />
+                ))}
+                <label className="flex items-center gap-3 rounded-2xl border border-zinc-700 bg-zinc-900 p-4">
+                  <input
+                    type="checkbox"
+                    checked={form.pet_lost}
+                    onChange={(e) => updateField('pet_lost', e.target.checked)}
+                  />
+                  Animal perdu
+                </label>
+                <label className="flex items-center gap-3 rounded-2xl border border-zinc-700 bg-zinc-900 p-4">
+                  <input
+                    type="checkbox"
+                    checked={form.pet_alert_email_enabled}
+                    onChange={(e) => updateField('pet_alert_email_enabled', e.target.checked)}
+                  />
+                  Notifications e-mail (accord du propriétaire)
+                </label>
+              </>
+            )}
 
             <input
               value={form.slug}
@@ -514,6 +636,7 @@ export default function VisitCardsAdminPage() {
               <span>Afficher l’adresse sur la carte</span>
             </label>
 
+            {form.card_type !== 'pet' && <>
             <input
               value={form.website}
               onChange={(e) =>
@@ -597,8 +720,11 @@ export default function VisitCardsAdminPage() {
               )}
             </div>
 
+            </>}
             <div className="rounded-2xl border border-zinc-700 bg-zinc-900 p-4">
-              <p className="mb-3 font-semibold">Photo</p>
+              <p className="mb-3 font-semibold">
+                {form.card_type === 'pet' ? 'Photo de l’animal' : 'Photo'}
+              </p>
 
               <input
                 type="file"
@@ -639,7 +765,7 @@ export default function VisitCardsAdminPage() {
           <textarea
             value={form.bio}
             onChange={(e) => updateField('bio', e.target.value)}
-            placeholder="Courte présentation"
+            placeholder={form.card_type === 'pet' ? 'Message du propriétaire en cas de perte' : 'Courte présentation'}
             rows={3}
             className="mt-4 w-full rounded-2xl border border-zinc-700 bg-zinc-900 p-4"
           />
@@ -791,7 +917,7 @@ export default function VisitCardsAdminPage() {
 
         <section className="mt-12">
           <h2 className="mb-6 text-3xl font-black">
-            Clients
+            {form.card_type === 'pet' ? 'Animaux' : 'Clients'}
           </h2>
 
           <div className="mb-6 flex items-center gap-3 rounded-2xl border border-white/10 bg-[#111] px-4 py-3">
@@ -803,7 +929,7 @@ export default function VisitCardsAdminPage() {
               type="search"
               value={clientSearch}
               onChange={(e) => setClientSearch(e.target.value)}
-              placeholder="Rechercher par prénom ou nom..."
+              placeholder={form.card_type === 'pet' ? 'Rechercher un animal...' : 'Rechercher par prénom ou nom...'}
               className="min-w-0 flex-1 bg-transparent py-2 text-white outline-none placeholder:text-white/35"
             />
 

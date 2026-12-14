@@ -70,6 +70,18 @@ function prepareCardPayload(body: Record<string, unknown>) {
   return {
     slug,
 
+    card_type: body.card_type === 'pet' ? 'pet' : 'person',
+    pet_alert_email_enabled: body.card_type === 'pet' && body.pet_alert_email_enabled === true,
+    pet_species: body.card_type === 'pet' ? emptyToNull(body.pet_species) : null,
+    pet_breed: emptyToNull(body.pet_breed),
+    pet_age: emptyToNull(body.pet_age),
+    pet_owner: emptyToNull(body.pet_owner),
+    pet_secondary_phone: emptyToNull(body.pet_secondary_phone),
+    pet_city: emptyToNull(body.pet_city),
+    pet_medical: emptyToNull(body.pet_medical),
+    pet_behavior: emptyToNull(body.pet_behavior),
+    pet_lost: body.pet_lost === true,
+
     first_name: emptyToNull(body.first_name),
     last_name: emptyToNull(body.last_name),
     company: emptyToNull(body.company),

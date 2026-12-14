@@ -1,3 +1,5 @@
+import { cookies as previewCookies } from 'next/headers'
+import PetCard from './PetCard'
 import { createClient } from '@supabase/supabase-js'
 import type { ReactNode } from 'react'
 
@@ -7,6 +9,17 @@ export const revalidate = 0
 const SITE_URL = 'https://www.framevents.fr'
 
 type VisitCard = {
+  card_type: string | null
+  pet_species: string | null
+  pet_breed: string | null
+  pet_age: string | null
+  pet_owner: string | null
+  pet_secondary_phone: string | null
+  pet_city: string | null
+  pet_medical: string | null
+  pet_behavior: string | null
+  pet_lost: boolean | null
+
   slug: string
   first_name: string | null
   last_name: string | null
@@ -231,12 +244,24 @@ export default async function VisitCardPage({
     }
   )
 
-  const { data: card } = await supabase
+  const cookieStore = await previewCookies()
+  const adminToken = process.env.ADMIN_SESSION_TOKEN
+
+  const canPreviewDraft = Boolean(
+    adminToken &&
+    cookieStore.get('framevents_admin_session')?.value === adminToken
+  )
+
+  const cardQuery = supabase
     .from('visit_cards')
     .select('*')
     .eq('slug', slug)
-    .eq('published', true)
-    .maybeSingle<VisitCard>()
+
+  const { data: card } = await (
+    canPreviewDraft
+      ? cardQuery
+      : cardQuery.eq('published', true)
+  ).maybeSingle<VisitCard>()
 
   if (!card) {
     return (
@@ -249,6 +274,10 @@ export default async function VisitCardPage({
         </div>
       </main>
     )
+  }
+
+  if (card.card_type === 'pet') {
+    return <PetCard pet={card} />
   }
 
   const accent =
@@ -587,6 +616,7 @@ export default async function VisitCardPage({
           >
             Partager cette carte
           </p>
+
 
           <a
             href={`/card/${card.slug}/contact.vcf`}

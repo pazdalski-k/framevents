@@ -52,6 +52,7 @@ export async function GET(
     `)
     .eq('slug', slug)
     .eq('published', true)
+    .eq('card_type', 'person')
     .single()
 
   if (error || !card) {
