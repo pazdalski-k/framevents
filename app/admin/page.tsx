@@ -517,7 +517,7 @@ const getEventUrl = (eventId: number) => {
     setNotifyingId(null)
 
     if (data.success) {
-      alert(`E-mails envoyés : ${data.sent}`)
+      alert(`E-mails acceptés par Resend : ${data.sent}`)
     } else {
       alert(data.error || "Erreur d'envoi des notifications")
     }

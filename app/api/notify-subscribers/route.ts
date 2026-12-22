@@ -1,16 +1,23 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { Resend } from 'resend'
 import { createClient } from '@supabase/supabase-js'
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   try {
+    const token = process.env.ADMIN_SESSION_TOKEN
+    if (!token || request.cookies.get('framevents_admin_session')?.value !== token) {
+      return NextResponse.json({ success: false, error: 'Non autorisé' }, { status: 401 })
+    }
+
     const resendApiKey = process.env.RESEND_API_KEY
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
     const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 
-    if (!resendApiKey) {
+    const from = process.env.RESEND_FROM_EMAIL
+
+    if (!resendApiKey || !from) {
       return NextResponse.json(
-        { success: false, error: 'Missing RESEND_API_KEY' },
+        { success: false, error: 'Configuration Resend manquante (RESEND_API_KEY / RESEND_FROM_EMAIL)' },
         { status: 500 }
       )
     }
@@ -80,10 +87,14 @@ export async function POST(request: Request) {
     const galleryUrl = `https://www.framevents.fr/event/${eventId}`
 
     let sent = 0
+    let failed = 0
+    let unrecorded = 0
 
     for (const subscriber of subscribers) {
-      await resend.emails.send({
-        from: 'FramEvents <onboarding@resend.dev>',
+      let accepted = false
+      try {
+      const { data, error } = await resend.emails.send({
+        from,
         to: subscriber.email,
         subject: 'FramEvents – Gallery ready / Galerie disponible',
         html: `
@@ -124,21 +135,35 @@ export async function POST(request: Request) {
             </p>
           </div>
         `,
-      })
+      }, { idempotencyKey: `gallery-ready/${subscriber.id}` })
 
-      await supabaseAdmin
+      if (error || !data?.id) {
+        failed++
+        continue
+      }
+
+      accepted = true
+      sent++
+      const { error: updateError } = await supabaseAdmin
         .from('event_notifications')
-        .update({
-          notified: true,
-        })
+        .update({ notified: true })
         .eq('id', subscriber.id)
 
-      sent++
+      if (updateError) unrecorded++
+      } catch {
+        if (accepted) unrecorded++
+        else failed++
+      }
     }
 
     return NextResponse.json({
-      success: true,
+      success: failed === 0 && unrecorded === 0,
       sent,
+      failed,
+      unrecorded,
+      error: failed || unrecorded
+        ? `Acceptés par Resend : ${sent}. En échec : ${failed}. Statut non enregistré : ${unrecorded}.`
+        : undefined,
     })
   } catch (error) {
     console.log('NOTIFY SUBSCRIBERS ERROR:', error)

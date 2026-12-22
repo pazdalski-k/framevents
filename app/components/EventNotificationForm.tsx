@@ -41,7 +41,9 @@ export default function EventNotificationForm({
 
     if (data.success) {
       setStatus(
-        'Merci. Votre adresse e-mail a été enregistrée. Nous vous préviendrons lorsque la galerie sera prête.'
+        data.confirmationAccepted === false
+          ? 'Votre inscription est enregistrée. L’e-mail de confirmation n’a pas pu être envoyé.'
+          : 'Merci. Votre adresse e-mail a été enregistrée. Nous vous préviendrons lorsque la galerie sera prête.'
       )
       setEmail('')
     } else {

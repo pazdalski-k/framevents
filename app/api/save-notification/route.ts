@@ -2,8 +2,6 @@ import { NextResponse } from 'next/server'
 import { Resend } from 'resend'
 import { supabase } from '@/app/lib/supabase'
 
-const resend = new Resend(process.env.RESEND_API_KEY)
-
 export async function POST(request: Request) {
   try {
     const body = await request.json()
@@ -43,8 +41,15 @@ export async function POST(request: Request) {
       })
     }
 
-    await resend.emails.send({
-      from: 'FramEvents <onboarding@resend.dev>',
+    let confirmationAccepted = false
+    const apiKey = process.env.RESEND_API_KEY
+    const from = process.env.RESEND_FROM_EMAIL
+
+    if (apiKey && from) {
+      try {
+        const resend = new Resend(apiKey)
+        const { data, error: sendError } = await resend.emails.send({
+      from,
       to: email,
       subject: 'FramEvents – Gallery notification / Notification galerie',
       html: `
@@ -90,9 +95,15 @@ export async function POST(request: Request) {
         </div>
       `,
     })
+        confirmationAccepted = !sendError && Boolean(data?.id)
+      } catch {
+        console.error('Gallery confirmation email failed')
+      }
+    }
 
     return NextResponse.json({
       success: true,
+      confirmationAccepted,
     })
   } catch (error) {
     console.log('SAVE NOTIFICATION ERROR:', error)
